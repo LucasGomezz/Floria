@@ -583,6 +583,11 @@ isOneToOne: false
 "get_order_by_token":
 { Args: { "p_token": string }; Returns: Json
                            },
+"get_slots":
+{ Args: { "p_florist_id": string }; Returns: {
+              "available": boolean,"date": string,"slot_end": string,"slot_start": string
+            }[]
+                           },
 "get_storefront":
 { Args: { "p_slug": string }; Returns: Json
                            },

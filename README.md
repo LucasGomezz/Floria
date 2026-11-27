@@ -127,6 +127,20 @@ supabase/
 - Flores, ramos y extras no se borran: se **archivan**, porque los pedidos y el historial de stock los referencian.
 - Las fotos se comprimen en el navegador (WebP, máx. 1400 px) antes de subirse al bucket `media`, en `<florist_id>/<carpeta>/`.
 
+### Tienda pública (`/[slug]`)
+
+| Ruta | Qué hay |
+|---|---|
+| `/[slug]` | "Disponibles hoy" (los agotados al final, marcados) y acceso a "Armá tu ramo" |
+| `/[slug]/arma-tu-ramo` | 3 pasos: flores (con mínimo/máximo y stock en vivo), envoltorio y extras, resumen con vista previa |
+| `/[slug]/carrito` | Pedido, día y franja de retiro (`get_slots()`), datos, mensaje de tarjeta y pago |
+| `/[slug]/pedido/[token]` | Confirmación y seguimiento: estado, retiro, detalle, datos de transferencia y subida del comprobante |
+
+- El carrito vive en el navegador (por florería, vence a las 12 h). Los precios que muestra son orientativos: `place_order()` recalcula todo con los precios del día.
+- `get_slots()` arma las franjas con el horario, los días cerrados, la anticipación mínima y el cupo por franja.
+- El comprobante se sube con una URL firmada que genera el servidor tras validar el token: el bucket `payment-receipts` es privado.
+- El checkout tiene un honeypot contra bots. **Pendiente para producción:** rate limiting por IP en la creación de pedidos.
+
 ### Estados de un pedido
 
 `new` → `confirmed` → `preparing` → `ready` (retiro) / `out_for_delivery` (envío) → `delivered`, más `cancelled` desde cualquier estado abierto. `delivered` y `cancelled` son finales.
@@ -171,7 +185,7 @@ Para los links de invitación, la plantilla de email de Supabase tiene que apunt
 
 - [x] **1. Base:** esquema, RLS, auth, multi-tenancy, seed y tests
 - [x] **2. Panel:** stock diario, flores, ramos y extras
-- [ ] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
+- [x] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
 - [ ] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
 - [ ] **5. Envíos** a domicilio y zonas
 - [ ] **6. Super admin:** alta de florerías, suspensión y planes

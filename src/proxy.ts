@@ -20,6 +20,8 @@ export async function proxy(request: NextRequest) {
   if (!isPlatformRoute) {
     const slug = await slugFromHost(request.headers.get("host"));
     if (slug) {
+      // Los links internos de la tienda ya llevan /<slug>: no duplicarlo.
+      if (pathname === `/${slug}` || pathname.startsWith(`/${slug}/`)) return NextResponse.next();
       const url = request.nextUrl.clone();
       url.pathname = `/${slug}${pathname === "/" ? "" : pathname}`;
       return NextResponse.rewrite(url);
