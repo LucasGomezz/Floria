@@ -1,0 +1,66 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { LogOut, Store } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { PageSkeleton } from "@/components/skeletons";
+import { requireMember } from "@/lib/auth";
+import { brandStyle } from "@/lib/theme";
+import { signOut } from "@/app/login/actions";
+import { switchFlorist } from "./actions";
+
+export const metadata = { title: { default: "Panel", template: "%s · Panel" } };
+
+// La sesión se lee dentro del Suspense (Cache Components): el shell carga al instante.
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AdminShell>{children}</AdminShell>
+    </Suspense>
+  );
+}
+
+async function AdminShell({ children }: { children: React.ReactNode }) {
+  const { florist, role, memberships } = await requireMember();
+
+  return (
+    <div style={brandStyle(florist.primary_color)} className="flex min-h-full flex-1 flex-col bg-muted/40">
+      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-lg text-primary-foreground">
+            {florist.name.charAt(0)}
+          </div>
+          <div className="min-w-0 flex-1">
+            {memberships.length > 1 ? (
+              <form action={switchFlorist} className="flex items-center gap-2">
+                <select
+                  name="florist_id"
+                  defaultValue={florist.id}
+                  className="max-w-full truncate bg-transparent font-heading text-lg outline-none"
+                  aria-label="Cambiar de florería"
+                >
+                  {memberships.map((m) => (
+                    <option key={m.florist.id} value={m.florist.id}>{m.florist.name}</option>
+                  ))}
+                </select>
+                <Button type="submit" size="sm" variant="ghost">Cambiar</Button>
+              </form>
+            ) : (
+              <p className="truncate font-heading text-lg leading-tight">{florist.name}</p>
+            )}
+            <Badge variant="secondary" className="mt-0.5">{role === "owner" ? "Dueño/a" : "Equipo"}</Badge>
+          </div>
+          <Link href={`/${florist.slug}`} target="_blank" aria-label="Ver mi tienda" className="rounded-full p-2.5 text-muted-foreground hover:bg-muted">
+            <Store className="size-5" />
+          </Link>
+          <form action={signOut}>
+            <button type="submit" aria-label="Salir" className="rounded-full p-2.5 text-muted-foreground hover:bg-muted">
+              <LogOut className="size-5" />
+            </button>
+          </form>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+    </div>
+  );
+}

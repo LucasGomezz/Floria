@@ -1,36 +1,163 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Floria
 
-## Getting Started
+Plataforma SaaS multi-tenant para florerías. Cada florería tiene su tienda pública (`/[slug]`), su panel (`/admin`) y sus datos aislados con Row Level Security. El dueño de la plataforma administra todo desde `/superadmin`.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · shadcn/ui (Base UI) · Supabase (Postgres, Auth, Storage, Realtime) · Zod · Vercel.
+
+---
+
+## Puesta en marcha (local)
+
+Requisitos: Node 20+, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run db:start          # levanta Supabase local (puertos 553xx)
+npm run db:reset          # aplica migraciones + seed
+cp .env.example .env.local
+# completar las claves con la salida de: npx supabase status
+npm run dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Servicio | URL |
+|---|---|
+| App | http://localhost:3000 |
+| Supabase Studio | http://127.0.0.1:55323 |
+| Emails de prueba (Mailpit) | http://127.0.0.1:55324 |
+| API de Supabase | http://127.0.0.1:55321 |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> Los puertos son 553xx (no los 543xx por defecto) para convivir con otros proyectos Supabase locales. Se cambian en `supabase/config.jsonc`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Usuarios de ejemplo
 
-## Learn More
+Contraseña de todos: **`floria1234`**
 
-To learn more about Next.js, take a look at the following resources:
+| Email | Rol | Florería |
+|---|---|---|
+| `admin@floria.test` | super admin | — |
+| `duena@rosasdelsur.test` | owner | Rosas del Sur (`/rosas-del-sur`, con envío) |
+| `staff@rosasdelsur.test` | staff | Rosas del Sur |
+| `duena@jazmin.test` | owner | Jazmín Florería (`/jazmin`, solo retiro, horario cortado) |
+| `duena@lirios.test` | owner | Lirios Blancos (`/lirios-blancos`, **suspendida**) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+El seed carga flores, stock de ayer y de hoy, extras, ramos con receta y 10 pedidos en distintos estados. Los pedidos se crean con las mismas funciones que usa la app, así que el stock queda descontado y repuesto de forma coherente.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Scripts
 
-## Deploy on Vercel
+| Script | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Build de producción |
+| `npm run typecheck` | Tipos de rutas + `tsc` |
+| `npm run lint` | ESLint |
+| `npm run db:reset` | Recrea la base local con migraciones y seed |
+| `npm run db:test` | Tests de RLS y de lógica de pedidos (pgTAP) |
+| `npm run db:types` | Regenera `src/lib/database.types.ts` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Variables de entorno
+
+| Variable | Dónde se usa | Descripción |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | cliente y servidor | URL del proyecto Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | cliente y servidor | Clave pública (`sb_publishable_…`). Respeta RLS |
+| `SUPABASE_SECRET_KEY` | **solo servidor** | Clave secreta (`sb_secret_…`). Saltea RLS: solo para invitaciones, URLs firmadas y jobs |
+| `NEXT_PUBLIC_APP_NAME` | UI | Nombre de la plataforma (provisorio: Floria) |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | proxy | Dominio raíz (`floria.app`). Los subdominios `<slug>.floria.app` ya se resuelven |
+| `NEXT_PUBLIC_SITE_URL` | auth | URL base para los links de los emails |
+| `RESEND_API_KEY`, `EMAIL_FROM` | fase 4 | Envío de emails transaccionales |
+
+---
+
+## Arquitectura
+
+```
+src/
+  proxy.ts                 tenant por host (path / subdominio / dominio propio) + sesión + guards
+  app/
+    page.tsx               landing de la plataforma
+    [slug]/                tienda pública (theming con el color de la florería)
+    admin/                 panel de la florería (owner / staff)
+    superadmin/            panel de plataforma
+    login/, auth/          login con contraseña o magic link, invitaciones, nueva contraseña
+  lib/
+    supabase/              clientes: server (cookies), client (browser), public (anon sin cookies), admin (secret)
+    auth.ts                requireMember / requireOwner / requireSuperAdmin
+    tenant.ts              getStorefront (cacheado por tag)
+    format.ts              formatARS → "$ 12.500", fechas en es-AR
+    theme.ts               variables CSS de marca con contraste automático
+supabase/
+  migrations/              esquema, RLS, lógica de negocio, storage
+  seed.sql                 datos de ejemplo
+  tests/                   pgTAP: aislamiento multi-tenant y pedidos/stock
+```
+
+### Multi-tenancy y seguridad
+
+- **Todas las tablas de negocio llevan `florist_id`.** Las relaciones usan FKs compuestas `(id, florist_id)`, así un ramo de una florería no puede apuntar a una flor de otra, ni siquiera por error de código.
+- **RLS en todas las tablas.** Los helpers `private.is_member()`, `private.is_owner()` e `private.is_super_admin()` viven en un schema no expuesto por la API.
+  - El público (anon) solo lee el catálogo de florerías **activas** y el stock de **hoy**.
+  - Pedidos, clientes y configuración: solo miembros de esa florería.
+  - Staff: stock, catálogo y pedidos. Owner: además configuración, horarios, zonas y equipo.
+  - Un owner no puede cambiar su plan, estado ni slug (lo bloquea un trigger).
+- **Los pedidos no se escriben directo.** Se crean con `place_order()` y se mueven con `change_order_status()`: funciones de Postgres que validan, recalculan precios en el servidor y bloquean las filas de stock (`FOR UPDATE`) para que dos clientes no compren la misma última flor.
+- **Seguimiento sin cuenta:** `get_order_by_token()` devuelve solo ese pedido. El estado en vivo se publica por Realtime Broadcast en el canal `order:<token>`.
+
+### Reglas de stock
+
+- `daily_stock` guarda, por flor y por día, lo cargado, lo disponible y el precio del día.
+- **El stock se reserva al crear el pedido** y se repone si se cancela. Lo descontado queda auditado en `stock_movements`.
+- Un pedido para otro día consume el stock de **hoy** (lo que hay físicamente en el local).
+- "Copiar stock de ayer" (`copy_stock_from_previous()`) trae lo que sobró del último día cargado, sin pisar lo ya cargado hoy.
+- Los ramos predefinidos descuentan las flores de su receta (salvo que tengan `track_stock = false`) y se muestran como **Agotado** cuando no alcanzan.
+
+### Estados de un pedido
+
+`new` → `confirmed` → `preparing` → `ready` (retiro) / `out_for_delivery` (envío) → `delivered`, más `cancelled` desde cualquier estado abierto. `delivered` y `cancelled` son finales.
+
+---
+
+## Cómo crear una florería nueva
+
+> En la fase 6 esto se hace desde `/superadmin` con un formulario que además envía la invitación. Mientras tanto:
+
+1. En Supabase Studio → SQL Editor:
+   ```sql
+   insert into public.florists (name, slug, order_prefix, primary_color)
+   values ('Mi Florería', 'mi-floreria', 'MF', '#b4536f')
+   returning id;
+   -- florist_settings se crea sola (trigger)
+   ```
+2. Invitar al dueño en Authentication → Users → **Invite user**.
+3. Asociarlo como owner:
+   ```sql
+   insert into public.memberships (user_id, florist_id, role)
+   select id, '<florist_id>', 'owner' from auth.users where email = 'duena@mifloreria.com';
+   ```
+4. La persona invitada entra por el link del email, elige su contraseña y queda en `/admin`.
+
+Para los links de invitación, la plantilla de email de Supabase tiene que apuntar a:
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`
+
+---
+
+## Deploy (Vercel + Supabase)
+
+1. Crear un proyecto en Supabase y vincularlo: `npx supabase link --project-ref <ref>`.
+2. Aplicar las migraciones: `npx supabase db push` (el seed es solo para desarrollo).
+3. En Supabase → Authentication → URL Configuration: Site URL = dominio de producción y redirect `https://<dominio>/**`. Desactivar los registros abiertos.
+4. En Vercel: importar el repo y cargar las variables de entorno.
+5. Para subdominios por florería: agregar `*.floria.app` como dominio en Vercel (requiere DNS wildcard).
+
+---
+
+## Roadmap por fases
+
+- [x] **1. Base:** esquema, RLS, auth, multi-tenancy, seed y tests
+- [ ] **2. Panel:** stock diario, flores, ramos y extras
+- [ ] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
+- [ ] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
+- [ ] **5. Envíos** a domicilio y zonas
+- [ ] **6. Super admin:** alta de florerías, suspensión y planes
+- [ ] **7. Mercado Pago** y pulido final
