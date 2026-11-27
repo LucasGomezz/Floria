@@ -8,7 +8,7 @@ import { ACTIVE_FLORIST_COOKIE } from "@/lib/config";
 
 /** Cambia la florería activa (para usuarios que pertenecen a más de una). */
 export async function switchFlorist(formData: FormData) {
-  const id = z.string().uuid().parse(formData.get("florist_id"));
+  const id = z.guid().parse(formData.get("florist_id"));
   const memberships = await getMemberships();
   if (!memberships.some((m) => m.florist.id === id)) return;
   (await cookies()).set(ACTIVE_FLORIST_COOKIE, id, {

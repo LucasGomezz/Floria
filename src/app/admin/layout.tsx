@@ -8,6 +8,7 @@ import { requireMember } from "@/lib/auth";
 import { brandStyle } from "@/lib/theme";
 import { signOut } from "@/app/login/actions";
 import { switchFlorist } from "./actions";
+import { AdminBottomNav, AdminTabs } from "@/components/admin/admin-nav";
 
 export const metadata = { title: { default: "Panel", template: "%s · Panel" } };
 
@@ -59,8 +60,10 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
           </form>
         </div>
+        <AdminTabs />
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:pb-10">{children}</main>
+      <AdminBottomNav />
     </div>
   );
 }

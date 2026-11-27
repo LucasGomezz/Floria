@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/skeletons";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,7 +11,17 @@ const SUBSCRIPTION: Record<string, string> = {
   trialing: "Prueba", active: "Al día", past_due: "Pago vencido", canceled: "Cancelada",
 };
 
-export default async function SuperAdminHome() {
+// Suspense dentro de la página: la navegación entre secciones del panel muestra el
+// placeholder al instante (el layout ya montado no cubre este caso).
+export default function SuperAdminHome() {
+  return (
+    <Suspense fallback={<ListSkeleton />}>
+      <SuperAdminHomeContent />
+    </Suspense>
+  );
+}
+
+async function SuperAdminHomeContent() {
   const supabase = await createClient();
   const { data: florists, error } = await supabase
     .from("florists")

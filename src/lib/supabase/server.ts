@@ -1,10 +1,14 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { Database } from "@/lib/database.types";
 
 /** Cliente para Server Components, Server Actions y Route Handlers (respeta RLS). */
 export async function createClient() {
+  // supabase-js usa Date.now() (vencimiento del token): con Cache Components eso
+  // tiene que correr solo en la request real, no en el prerender/prefetch.
+  await connection();
   const cookieStore = await cookies();
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

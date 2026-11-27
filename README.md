@@ -112,6 +112,21 @@ supabase/
 - "Copiar stock de ayer" (`copy_stock_from_previous()`) trae lo que sobró del último día cargado, sin pisar lo ya cargado hoy.
 - Los ramos predefinidos descuentan las flores de su receta (salvo que tengan `track_stock = false`) y se muestran como **Agotado** cuando no alcanzan.
 
+### Panel de la florería (`/admin`)
+
+| Sección | Qué se hace |
+|---|---|
+| **Hoy** | Resumen del día y flores con stock bajo. Avisa si todavía no se cargó el stock |
+| **Stock** | Carga del día desde el celular: `+`/`-` (se agrupan los toques y se mandan juntos), cantidad escrita, precio del día, "Copiar stock de ayer" y alta rápida de flor con foto |
+| **Ramos** | Ramos con receta (flores × cantidad), costo en flores, cuántos se pueden armar hoy y switch "Disponible hoy" |
+| **Flores** | Catálogo con color, precio base por tallo y foto |
+| **Extras** | Envoltorios, tarjetas, cajas y regalos, con stock opcional |
+
+- Los ajustes de stock pasan por `update_today_stock()`, que bloquea la fila: si entra un pedido mientras alguien toca `+`, no se pisan. "Cargadas" se mueve junto con "disponibles", así las reservadas (`cargadas - disponibles`) quedan intactas.
+- Los ramos se guardan con `save_bouquet()` (ramo + receta en una sola transacción, con RLS).
+- Flores, ramos y extras no se borran: se **archivan**, porque los pedidos y el historial de stock los referencian.
+- Las fotos se comprimen en el navegador (WebP, máx. 1400 px) antes de subirse al bucket `media`, en `<florist_id>/<carpeta>/`.
+
 ### Estados de un pedido
 
 `new` → `confirmed` → `preparing` → `ready` (retiro) / `out_for_delivery` (envío) → `delivered`, más `cancelled` desde cualquier estado abierto. `delivered` y `cancelled` son finales.
@@ -155,7 +170,7 @@ Para los links de invitación, la plantilla de email de Supabase tiene que apunt
 ## Roadmap por fases
 
 - [x] **1. Base:** esquema, RLS, auth, multi-tenancy, seed y tests
-- [ ] **2. Panel:** stock diario, flores, ramos y extras
+- [x] **2. Panel:** stock diario, flores, ramos y extras
 - [ ] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
 - [ ] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
 - [ ] **5. Envíos** a domicilio y zonas

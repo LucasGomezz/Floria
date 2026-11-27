@@ -1,5 +1,8 @@
-import { AlertTriangle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/skeletons";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight } from "lucide-react";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatARS } from "@/lib/format";
@@ -8,7 +11,17 @@ export const metadata = { title: "Hoy" };
 
 const LOW_STOCK = 5;
 
-export default async function AdminHome() {
+// Suspense dentro de la página: la navegación entre secciones del panel muestra el
+// placeholder al instante (el layout ya montado no cubre este caso).
+export default function AdminHome() {
+  return (
+    <Suspense fallback={<ListSkeleton />}>
+      <AdminHomeContent />
+    </Suspense>
+  );
+}
+
+async function AdminHomeContent() {
   const { florist } = await requireMember();
   const supabase = await createClient();
 
@@ -37,6 +50,19 @@ export default async function AdminHome() {
     <div className="space-y-6">
       <h1 className="text-3xl">Hoy</h1>
 
+      {(stock ?? []).length === 0 && (
+        <Link
+          href="/admin/stock"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-sm"
+        >
+          <span>
+            <span className="block font-heading text-lg">Todavía no cargaste el stock de hoy</span>
+            <span className="text-sm opacity-90">Sin stock, la tienda muestra los ramos como agotados.</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0" />
+        </Link>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Nuevos sin confirmar" value={pending} highlight={pending > 0} />
         <Stat label="Para entregar hoy" value={forToday} />
@@ -49,6 +75,9 @@ export default async function AdminHome() {
           <CardTitle className="flex items-center gap-2 text-base">
             <AlertTriangle className="size-4 text-amber-600" /> Flores con stock bajo
           </CardTitle>
+          <CardAction>
+            <Link href="/admin/stock" className="text-sm text-primary hover:underline">Cargar stock</Link>
+          </CardAction>
         </CardHeader>
         <CardContent>
           {lowStock.length === 0 ? (
@@ -67,10 +96,6 @@ export default async function AdminHome() {
           )}
         </CardContent>
       </Card>
-
-      <p className="text-sm text-muted-foreground">
-        Fase 1: panel base. En la fase 2 se suman la carga de stock, las flores, los ramos y los extras.
-      </p>
     </div>
   );
 }

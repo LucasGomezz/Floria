@@ -24,3 +24,16 @@ export function StoreSkeleton() {
     </div>
   );
 }
+
+/** Placeholder de las páginas del panel (título + lista). */
+export function ListSkeleton() {
+  return (
+    <div className="animate-pulse space-y-4" aria-busy="true" aria-label="Cargando">
+      <div className="h-9 w-48 rounded-lg bg-muted" />
+      <div className="h-4 w-72 max-w-full rounded bg-muted" />
+      <div className="space-y-2 pt-2">
+        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-16 rounded-xl bg-muted" />)}
+      </div>
+    </div>
+  );
+}

@@ -594,6 +594,12 @@ isOneToOne: false
                            },
 "resolve_domain":
 { Args: { "p_hostname": string }; Returns: string
+                           },
+"save_bouquet":
+{ Args: { "p_bouquet": Json,"p_florist_id": string,"p_id"?: string,"p_recipe": Json }; Returns: string
+                           },
+"update_today_stock":
+{ Args: { "p_available"?: number,"p_delta"?: number,"p_flower_id": string,"p_price"?: number }; Returns: Json
                            }
           }
           Enums: {
