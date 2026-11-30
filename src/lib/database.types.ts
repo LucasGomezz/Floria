@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"florist_id": string,"id": string,"last_error": string | null,"order_id": string | null,"payload": NonNullable<Json>,"recipient": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string
+                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"florist_id": string,"id": string,"last_error": string | null,"locked_until": string | null,"order_id": string | null,"payload": NonNullable<Json>,"recipient": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"created_at"?: string,"florist_id": string,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string
+                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"created_at"?: string,"florist_id": string,"id"?: string,"last_error"?: string | null,"locked_until"?: string | null,"order_id"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string,"updated_at"?: string
                   }
                   Update: {
-                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"florist_id"?: string,"id"?: string,"last_error"?: string | null,"order_id"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string
+                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"florist_id"?: string,"id"?: string,"last_error"?: string | null,"locked_until"?: string | null,"order_id"?: string | null,"payload"?: NonNullable<Json>,"recipient"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -569,6 +569,29 @@ isOneToOne: false
 "change_order_status":
 { Args: { "p_note"?: string,"p_order_id": string,"p_to": Database["public"]['Enums']["order_status"] }; Returns: Json
                            },
+"claim_notifications":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,
+"channel": Database["public"]['Enums']["notification_channel"],
+"created_at": string,
+"florist_id": string,
+"id": string,
+"last_error": string | null,
+"locked_until": string | null,
+"order_id": string | null,
+"payload": NonNullable<Json>,
+"recipient": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["notification_status"],
+"template": string,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notifications"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "copy_stock_from_previous":
 { Args: { "p_florist_id": string }; Returns: number
                            },

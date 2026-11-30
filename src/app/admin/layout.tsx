@@ -9,6 +9,8 @@ import { brandStyle } from "@/lib/theme";
 import { signOut } from "@/app/login/actions";
 import { switchFlorist } from "./actions";
 import { AdminBottomNav, AdminTabs } from "@/components/admin/admin-nav";
+import { OrdersLive } from "@/components/admin/orders-live";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: { default: "Panel", template: "%s · Panel" } };
 
@@ -23,6 +25,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const { florist, role, memberships } = await requireMember();
+  const supabase = await createClient();
+  const { count: newOrders } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("florist_id", florist.id)
+    .eq("status", "new");
 
   return (
     <div style={brandStyle(florist.primary_color)} className="flex min-h-full flex-1 flex-col bg-muted/40">
@@ -60,10 +68,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
           </form>
         </div>
-        <AdminTabs />
+        <AdminTabs newOrders={newOrders ?? 0} />
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:pb-10">{children}</main>
-      <AdminBottomNav />
+      <AdminBottomNav newOrders={newOrders ?? 0} />
+      <OrdersLive floristId={florist.id} />
     </div>
   );
 }

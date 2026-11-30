@@ -66,7 +66,9 @@ El seed carga flores, stock de ayer y de hoy, extras, ramos con receta y 10 pedi
 | `NEXT_PUBLIC_APP_NAME` | UI | Nombre de la plataforma (provisorio: Floria) |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | proxy | Dominio raíz (`floria.app`). Los subdominios `<slug>.floria.app` ya se resuelven |
 | `NEXT_PUBLIC_SITE_URL` | auth | URL base para los links de los emails |
-| `RESEND_API_KEY`, `EMAIL_FROM` | fase 4 | Envío de emails transaccionales |
+| `RESEND_API_KEY`, `EMAIL_FROM` | servidor | Emails transaccionales con Resend (producción) |
+| `MAILPIT_URL` | servidor | Solo desarrollo: los emails van al Mailpit de Supabase local (http://127.0.0.1:55324) |
+| `CRON_SECRET` | servidor | Protege `/api/cron/notifications` (reintentos del outbox) |
 
 ---
 
@@ -141,6 +143,15 @@ supabase/
 - El comprobante se sube con una URL firmada que genera el servidor tras validar el token: el bucket `payment-receipts` es privado.
 - El checkout tiene un honeypot contra bots. **Pendiente para producción:** rate limiting por IP en la creación de pedidos.
 
+### Pedidos y notificaciones
+
+- **Tablero** (`/admin/pedidos`): columnas Nuevos → Confirmados → En preparación → Listos / En camino, y Entregados / Cancelados de las últimas 48 h. En el celular son pestañas. Cada tarjeta tiene el botón del paso siguiente; el detalle permite mover a cualquier estado, cancelar con motivo (repone stock), marcar el pago, ver el comprobante y dejar notas internas.
+- **Pedido nuevo en vivo:** el panel escucha `orders` por Realtime (postgres_changes con RLS): suena una campanita, aparece un aviso y se actualiza el contador del menú.
+- **Seguimiento en vivo:** cada cambio de estado o de pago se publica por Broadcast en `order:<token>`; la página del cliente se actualiza sola.
+- **Emails desacoplados (outbox):** la base solo encola en `notifications` (pedido recibido, confirmado, listo, en camino, cancelado, y aviso a la florería). `dispatchNotifications()` los toma con `claim_notifications()` (sin envíos duplicados), los renderiza y los manda con el proveedor configurado. Corre con `after()` tras cada acción; el cron `/api/cron/notifications` reintenta lo que falló (hasta 5 intentos). Sumar WhatsApp API = otro canal en el despachador.
+- **WhatsApp:** botón `wa.me` en el detalle del pedido con un mensaje listo según el estado.
+- En Vercel, el cron se configura con `Authorization: Bearer $CRON_SECRET` (el plan Hobby solo permite crons diarios; para cada 5 min usar Pro o un cron externo).
+
 ### Estados de un pedido
 
 `new` → `confirmed` → `preparing` → `ready` (retiro) / `out_for_delivery` (envío) → `delivered`, más `cancelled` desde cualquier estado abierto. `delivered` y `cancelled` son finales.
@@ -186,7 +197,7 @@ Para los links de invitación, la plantilla de email de Supabase tiene que apunt
 - [x] **1. Base:** esquema, RLS, auth, multi-tenancy, seed y tests
 - [x] **2. Panel:** stock diario, flores, ramos y extras
 - [x] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
-- [ ] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
+- [x] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
 - [ ] **5. Envíos** a domicilio y zonas
 - [ ] **6. Super admin:** alta de florerías, suspensión y planes
 - [ ] **7. Mercado Pago** y pulido final

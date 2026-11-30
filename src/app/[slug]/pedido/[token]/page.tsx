@@ -10,6 +10,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 import { ReceiptUpload } from "./receipt-upload";
+import { OrderLive } from "./order-live";
 
 export const metadata = { title: "Tu pedido", robots: { index: false, follow: false } };
 
@@ -40,6 +41,7 @@ async function OrderContent({ params }: PageProps<"/[slug]/pedido/[token]">) {
   return (
     <>
       <StoreTopBar slug={slug} name={f.name} />
+      {order.status !== "delivered" && order.status !== "cancelled" && <OrderLive token={token} />}
       <main className="mx-auto w-full max-w-xl flex-1 space-y-6 px-4 pt-8 pb-16">
         <header className="text-center">
           {!cancelled && (
@@ -54,7 +56,7 @@ async function OrderContent({ params }: PageProps<"/[slug]/pedido/[token]">) {
             Pedido <span className="font-mono font-semibold text-foreground">{order.code}</span>
             {order.status === "new" && " · La florería lo va a confirmar en breve"}
           </p>
-          <p className="mt-3 text-xs text-muted-foreground">Guardá este link para ver cómo sigue tu pedido.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Esta página se actualiza sola. Guardá el link para volver cuando quieras.</p>
         </header>
 
         {!cancelled && (

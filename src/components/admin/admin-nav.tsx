@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flower, Flower2, Gift, Home, Package } from "lucide-react";
+import { ClipboardList, Flower, Flower2, Gift, Home, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/admin", label: "Hoy", icon: Home, exact: true },
+  { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList },
   { href: "/admin/stock", label: "Stock", icon: Package },
   { href: "/admin/ramos", label: "Ramos", icon: Flower2 },
   { href: "/admin/flores", label: "Flores", icon: Flower },
@@ -19,7 +20,7 @@ function useActive() {
 }
 
 /** Pestañas arriba en escritorio. */
-export function AdminTabs() {
+export function AdminTabs({ newOrders = 0 }: { newOrders?: number }) {
   const isActive = useActive();
   return (
     <nav className="mx-auto hidden max-w-5xl gap-1 px-4 sm:flex" aria-label="Secciones del panel">
@@ -36,6 +37,7 @@ export function AdminTabs() {
             )}
           >
             {item.label}
+            {item.href === "/admin/pedidos" && newOrders > 0 && <Badge n={newOrders} />}
           </Link>
         );
       })}
@@ -44,14 +46,14 @@ export function AdminTabs() {
 }
 
 /** Barra inferior en el celular. */
-export function AdminBottomNav() {
+export function AdminBottomNav({ newOrders = 0 }: { newOrders?: number }) {
   const isActive = useActive();
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
       aria-label="Secciones del panel"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {ITEMS.map((item) => {
           const active = isActive(item.href, "exact" in item && item.exact);
           const Icon = item.icon;
@@ -65,7 +67,12 @@ export function AdminBottomNav() {
                   active ? "font-medium text-primary" : "text-muted-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <span className="relative">
+                  <Icon className="size-5" aria-hidden />
+                  {item.href === "/admin/pedidos" && newOrders > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5"><Badge n={newOrders} /></span>
+                  )}
+                </span>
                 {item.label}
               </Link>
             </li>
@@ -73,5 +80,16 @@ export function AdminBottomNav() {
         })}
       </ul>
     </nav>
+  );
+}
+
+function Badge({ n }: { n: number }) {
+  return (
+    <span
+      className="ml-1 inline-flex min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4.5 font-semibold text-primary-foreground tabular-nums"
+      aria-label={`${n} pedidos nuevos`}
+    >
+      {n > 99 ? "99+" : n}
+    </span>
   );
 }

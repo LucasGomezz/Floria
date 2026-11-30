@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
+import { dispatchNotifications } from "@/lib/notifications/dispatch";
 import { dbErrorMessage, zodFieldErrors } from "@/lib/actions";
 import { getStorefront, isActiveStorefront } from "@/lib/tenant";
 import { checkoutSchema, type CheckoutInput } from "@/lib/validation/checkout";
@@ -32,6 +34,9 @@ export async function placeOrder(slug: string, input: CheckoutInput): Promise<Pl
     p_order: order,
   });
   if (error) return { ok: false, error: dbErrorMessage(error) };
+
+  // Los emails (cliente y florería) salen después de responder: no demoran el checkout.
+  after(() => dispatchNotifications());
 
   const result = data as { tracking_token: string; code: string };
   return { ok: true, token: result.tracking_token, code: result.code };
