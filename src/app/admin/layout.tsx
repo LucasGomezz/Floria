@@ -75,6 +75,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
         <AdminTabs newOrders={newOrders ?? 0} />
       </header>
+      {florist.status === "suspended" && (
+        <div role="status" className="border-b border-destructive/20 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
+          Tu florería está suspendida: la tienda muestra “No disponible” y no recibe pedidos. Escribinos para reactivarla.
+        </div>
+      )}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:pb-10">{children}</main>
       <AdminBottomNav newOrders={newOrders ?? 0} />
       <OrdersLive floristId={florist.id} />

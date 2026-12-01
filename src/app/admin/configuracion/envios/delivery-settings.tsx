@@ -12,7 +12,7 @@ import { formatARS } from "@/lib/format";
 import { submitWith } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 import { saveZone, setDeliveryEnabled, setZoneActive } from "../actions";
-import { Section } from "../settings-form";
+import { Section } from "@/components/admin/settings-form";
 
 type Zone = { id: string; name: string; cost: number; active: boolean };
 

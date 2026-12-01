@@ -9,6 +9,7 @@ const TABS = [
   { href: "/admin/configuracion/horarios", label: "Horarios" },
   { href: "/admin/configuracion/pedidos", label: "Pedidos y pago" },
   { href: "/admin/configuracion/envios", label: "Envíos" },
+  { href: "/admin/configuracion/equipo", label: "Equipo" },
 ] as const;
 
 export function SettingsTabs() {

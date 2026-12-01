@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, MoneyInput } from "@/components/admin/field";
 import { saveOrderSettings } from "../actions";
-import { Section, SettingsForm } from "../settings-form";
+import { Section, SettingsForm } from "@/components/admin/settings-form";
 
 type Defaults = {
   min_flowers: number;

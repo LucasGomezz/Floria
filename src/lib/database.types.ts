@@ -563,7 +563,18 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "attach_payment_receipt":
+            "admin_create_florist":
+{ Args: { "p_color": string,"p_name": string,"p_owner_id": string,"p_plan_id": string,"p_prefix": string,"p_slug": string }; Returns: string
+                           },
+"admin_florists":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"id": string,"last_activity_at": string,"members": number,"name": string,"order_prefix": string,"orders_30d": number,"orders_total": number,"owner_email": string,"owner_pending": boolean,"plan_id": string,"plan_name": string,"primary_color": string,"revenue_30d": number,"slug": string,"status": Database["public"]['Enums']["florist_status"],"subscription_status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string
+            }[]
+                           },
+"admin_user_id_by_email":
+{ Args: { "p_email": string }; Returns: string
+                           },
+"attach_payment_receipt":
 { Args: { "p_path": string,"p_token": string }; Returns: boolean
                            },
 "change_order_status":
@@ -613,6 +624,11 @@ isOneToOne: false
                            },
 "get_storefront":
 { Args: { "p_slug": string }; Returns: Json
+                           },
+"get_team":
+{ Args: { "p_florist_id": string }; Returns: {
+              "email": string,"full_name": string,"joined_at": string,"membership_id": string,"pending": boolean,"role": Database["public"]['Enums']["member_role"],"user_id": string
+            }[]
                            },
 "place_order":
 { Args: { "p_florist_id": string,"p_order": Json }; Returns: Json

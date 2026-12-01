@@ -15,11 +15,13 @@ export function SettingsForm({
   action,
   submitLabel = "Guardar cambios",
   resetOnSuccess = false,
+  onSuccess,
   children,
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   submitLabel?: string;
   resetOnSuccess?: boolean;
+  onSuccess?: (res: Extract<ActionState, { ok: true }>) => void;
   children: (errors: Record<string, string>) => React.ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -28,6 +30,7 @@ export function SettingsForm({
     if (res?.ok) {
       toast.success(res.message ?? "Guardado");
       if (resetOnSuccess) form.current?.reset();
+      onSuccess?.(res);
     } else if (res) toast.error(res.error);
     return res;
   }, null);

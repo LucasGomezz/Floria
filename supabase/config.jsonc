@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Plantillas en castellano. La invitación va a /auth/confirm (token_hash) y
+      // de ahí a /auth/nueva-clave. En el proyecto remoto se cargan desde el dashboard.
+      "template": {
+        "invite": {
+          "subject": "Te invitaron a Floria",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "magic_link": {
+          "subject": "Tu link para entrar a Floria",
+          "content_path": "./supabase/templates/magic_link.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

@@ -29,7 +29,7 @@ Stack: Next.js 16 (App Router, Cache Components, Partial Prefetching) · TypeScr
 8. El envío se cobra por **zonas de una lista con precio fijo**, sin geocoding.
 9. Precios en pesos enteros; se usa npm.
 
-## Estado: fases 1 a 5 terminadas
+## Estado: fases 1 a 6 terminadas
 
 | Fase | Qué quedó |
 |---|---|
@@ -38,17 +38,11 @@ Stack: Next.js 16 (App Router, Cache Components, Partial Prefetching) · TypeScr
 | 3. Tienda | Disponibles hoy, "Armá tu ramo" en 3 pasos, carrito en localStorage, checkout **solo con retiro**, franjas con `get_slots()`, página del pedido con datos de transferencia y comprobante (URL firmada) |
 | 4. Pedidos | Tablero por estado, detalle con WhatsApp (`wa.me`), pago, comprobante, notas y cancelación. Campanita y contador por Realtime, seguimiento en vivo del cliente (Broadcast `order:<token>`), outbox de emails (`claim_notifications`, `dispatchNotifications` con `after()`, cron `/api/cron/notifications`) |
 | 5. Envíos y configuración | `/admin/configuracion` (solo owner): tienda, horarios con horario cortado (`save_opening_hours`), franjas, días cerrados, pedidos y pago, zonas de envío. Checkout con retiro o envío (zona, dirección, referencia, destinatario). Tienda, pedido, panel y emails muestran los datos de entrega |
+| 6. Super admin | `/superadmin`: listado con métricas y filtros (`admin_florists`), alta con invitación (`inviteUserByEmail` + `admin_create_florist`), activar/suspender, plan y suscripción. `/admin/configuracion/equipo`: invitar, cambiar rol, reenviar, quitar (`get_team`, límite `max_staff` con el trigger `check_team_limit`). Plantillas de Auth en castellano en `supabase/templates/` |
 
-Verificación al cierre de la fase 5: 118 tests pgTAP en verde, lint, tipos y build limpios, y flujos probados en Chrome headless en tamaño celular.
+Verificación al cierre de la fase 6: 137 tests pgTAP en verde, lint, tipos y build limpios, y flujos probados en Chrome headless en tamaño celular.
 
 ## Lo que sigue
-
-### Fase 6: super admin
-
-- **Alta de florería** desde `/superadmin`: nombre, slug, prefijo, color, plan y email del dueño. Crea la florería, invita al dueño con `auth.admin.inviteUserByEmail` (usa `createAdminClient`, solo en el servidor) y crea la membership como owner.
-  - Plantilla de invitación: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`. Las rutas `/auth/confirm` y `/auth/nueva-clave` ya existen.
-- Listado con métricas, **activar o suspender** (la tienda suspendida ya muestra "No disponible"), cambio de plan y de estado de suscripción.
-- **Equipo de la florería** (owner): invitar staff, quitar miembros. El trigger `keep_one_owner` impide quedarse sin owner.
 
 ### Fase 7: Mercado Pago y pulido final
 
@@ -60,6 +54,10 @@ Verificación al cierre de la fase 5: 118 tests pgTAP en verde, lint, tipos y bu
   - SEO / Open Graph de la tienda; accesibilidad; revisión de performance.
   - Deploy en Vercel + proyecto Supabase remoto (`supabase db push`, **con OK del usuario**).
   - Resend con dominio verificado. El cron en Vercel Hobby es solo diario.
+  - En el remoto: cargar las plantillas de `supabase/templates/` en Auth y configurar SMTP propio (el límite por defecto es de 2 emails por hora, y las invitaciones usan Auth).
+  - `max_orders_month` del plan todavía no se hace cumplir (solo `max_staff`).
+  - Aviso de Next en dev: `generateMetadata` de `/[slug]` lee `params` y bloquea el prefetch de la metadata (Partial Prefetching).
+  - Opcional: que el super admin pueda entrar al panel de una florería en "modo soporte".
 
 ## Convenciones y trampas conocidas
 
@@ -78,6 +76,7 @@ Verificación al cierre de la fase 5: 118 tests pgTAP en verde, lint, tipos y bu
   - Los errores de negocio se lanzan con `private.fail(code, mensaje)`: errcode `P0001`, mensaje en castellano que se muestra tal cual (`dbErrorMessage` en `src/lib/actions.ts`).
   - Supabase da EXECUTE a `anon` y `authenticated` por defecto: en cada función nueva, `revoke ... from public, anon, authenticated` y después el `grant` explícito.
   - Si una función ya existente cambia, se redefine en una **migración nueva**: las migraciones ya commiteadas no se editan.
+- **Invitaciones:** `src/lib/invitations.ts` (`inviteOrFindUser`, `resendInvite`, `notifyAdded`) usa la secret key; llamarlo solo desde Server Actions que ya validaron permisos. Los helpers que no son acciones no van en archivos `"use server"` (se volverían endpoints públicos): van en módulos con `import "server-only"`.
 - **Formularios:** no usar `<form action={...}>` con `useActionState` cuando hay validación: React 19 vacía los campos aunque haya error. Usar `onSubmit={submitWith(action)}` (`src/lib/forms.ts`) o `SettingsForm`.
 - **Server Actions:** validar con Zod, sacar la florería de `requireMember()` (jamás confiar en un `florist_id` que mande el cliente), devolver `ActionState` y llamar `refresh()` después de mutar.
 - **UI:** shadcn sobre Base UI. Para un link con estilo de botón, usar `buttonVariants` sobre `<Link>`; los Sheet y Dialog usan la prop `render` (no `asChild`). Mobile-first, con botones táctiles de 40–44 px.

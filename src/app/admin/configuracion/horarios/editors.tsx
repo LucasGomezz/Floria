@@ -10,7 +10,7 @@ import { Field } from "@/components/admin/field";
 import { formatDateLong } from "@/lib/format";
 import { LEAD_OPTIONS, SLOT_OPTIONS, type HourRow } from "@/lib/validation/settings";
 import { addClosure, removeClosure, saveHours, saveSlots } from "../actions";
-import { Section, SettingsForm } from "../settings-form";
+import { Section, SettingsForm } from "@/components/admin/settings-form";
 
 // Lunes primero, como se piensa la semana en un local.
 const DAYS = [

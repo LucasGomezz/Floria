@@ -7,12 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/components/admin/field";
 import { PhotoInput } from "@/components/admin/photo-input";
 import { ROOT_DOMAIN } from "@/lib/config";
-import { readableForeground } from "@/lib/theme";
+import { BRAND_COLORS, readableForeground } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { saveStoreProfile } from "./actions";
-import { Section, SettingsForm } from "./settings-form";
-
-const BRAND_COLORS = ["#b4536f", "#c0392b", "#d9822b", "#5b7a5a", "#2f6f73", "#3f5a8a", "#7a4e8a", "#8a6a4e", "#333333"];
+import { Section, SettingsForm } from "@/components/admin/settings-form";
 
 type Defaults = {
   name: string;

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<body style="margin:0;background:#faf8f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#222">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:16px;padding:32px">
+      <tr><td>
+        <p style="margin:0 0 24px;font-family:Georgia,serif;font-size:20px;color:#b4536f">Floria</p>
+        <h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:28px;font-weight:normal">Te sumaron a {{ if .Data.florist_name }}{{ .Data.florist_name }}{{ else }}una florería{{ end }}</h1>
+        <p style="margin:0;font-size:16px;line-height:1.5">
+          {{ if .Data.invited_by }}{{ .Data.invited_by }} te invitó{{ else }}Te invitaron{{ end }} a manejar la tienda online y los pedidos desde el panel.
+          Tocá el botón, elegí tu contraseña y listo.
+        </p>
+        <p style="margin:28px 0 8px">
+          <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite"
+             style="display:inline-block;background:#b4536f;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:600">Aceptar invitación</a>
+        </p>
+        <p style="margin:16px 0 0;font-size:13px;color:#777">El link vence en 1 hora. Si se vence, pedí que te reenvíen la invitación. Si no esperabas este email, podés ignorarlo.</p>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>

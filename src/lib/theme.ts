@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
 
+/** Colores de marca sugeridos (configuración de la tienda y alta de florería). */
+export const BRAND_COLORS = ["#b4536f", "#c0392b", "#d9822b", "#5b7a5a", "#2f6f73", "#3f5a8a", "#7a4e8a", "#8a6a4e", "#333333"];
+
 /** Elige texto blanco o casi negro según el contraste con el color de marca (WCAG). */
 export function readableForeground(hex: string): string {
   const n = hex.replace("#", "");

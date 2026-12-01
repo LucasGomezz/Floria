@@ -160,6 +160,7 @@ supabase/
 | **Horarios** | Horario por día (con horario cortado), duración y cupo de franjas, anticipación, días hacia adelante y días cerrados |
 | **Pedidos y pago** | Mínimo y máximo de flores, pedido mínimo, efectivo / transferencia (alias, CBU, titular), instrucciones de retiro |
 | **Envíos** | Activar envíos, zonas con precio fijo (pausar en vez de borrar) |
+| **Equipo** | Invitar personas (equipo o dueño/a), cambiar el rol, reenviar la invitación y quitar acceso |
 
 - Cada guardado invalida la cache de la tienda (`updateTag(storeTag(slug))`), así los cambios se ven al instante.
 - Los horarios se guardan con `save_opening_hours()`, que reemplaza toda la semana en una transacción y rechaza rangos superpuestos.
@@ -170,6 +171,20 @@ supabase/
 - En el checkout el cliente elige retiro o envío; con envío elige zona (se suma su costo), dirección, referencia y, si es un regalo, quién lo recibe y su teléfono (`orders.recipient_name`, `recipient_phone`).
 - Las franjas y la anticipación son las mismas para retiro y envío.
 
+### Equipo y planes
+
+- `get_team()` devuelve los miembros con su email (`auth.users` no se lee desde la API) y si la invitación sigue pendiente.
+- Las memberships se escriben con el cliente del owner: aplican RLS, `keep_one_owner` y el límite del plan.
+- **Límite del plan:** `plans.limits.max_staff` cuenta solo personas con rol `staff` (los dueños no cuentan). Lo hace cumplir el trigger `check_team_limit`; la UI lo chequea antes de invitar para no mandar un email de más.
+- Nadie puede cambiar su propio rol ni quitarse a sí mismo desde el panel.
+
+### Super admin (`/superadmin`)
+
+- **Listado** con métricas (`admin_florists()`): pedidos y facturación de los últimos 30 días, última actividad, dueño/a e invitación pendiente; filtros por estado.
+- **Alta** (`/superadmin/nueva`): nombre, link, prefijo y color (sugeridos a partir del nombre), plan y email del dueño. El servidor invita con `auth.admin.inviteUserByEmail` y crea florería + owner con `admin_create_florist()`. Si la persona ya tenía cuenta, se le suma la florería y recibe un aviso por email.
+- **Detalle:** activar / suspender (invalida la cache de la tienda), plan, estado de la suscripción y vencimiento de la prueba, equipo con reenvío de invitaciones.
+- `admin_user_id_by_email()` solo la puede ejecutar `service_role`.
+
 ### Estados de un pedido
 
 `new` → `confirmed` → `preparing` → `ready` (retiro) / `out_for_delivery` (envío) → `delivered`, más `cancelled` desde cualquier estado abierto. `delivered` y `cancelled` son finales.
@@ -178,25 +193,13 @@ supabase/
 
 ## Cómo crear una florería nueva
 
-> En la fase 6 esto se hace desde `/superadmin` con un formulario que además envía la invitación. Mientras tanto:
+1. Entrar a `/superadmin` como super admin → **Nueva florería**.
+2. Completar nombre, link, prefijo, color, plan y email del dueño → **Crear e invitar**.
+3. A la persona le llega el email "Te invitaron a Floria": entra por el link, elige su contraseña y queda en `/admin`.
+4. Desde **Configuración → Equipo** puede sumar a su gente.
 
-1. En Supabase Studio → SQL Editor:
-   ```sql
-   insert into public.florists (name, slug, order_prefix, primary_color)
-   values ('Mi Florería', 'mi-floreria', 'MF', '#b4536f')
-   returning id;
-   -- florist_settings se crea sola (trigger)
-   ```
-2. Invitar al dueño en Authentication → Users → **Invite user**.
-3. Asociarlo como owner:
-   ```sql
-   insert into public.memberships (user_id, florist_id, role)
-   select id, '<florist_id>', 'owner' from auth.users where email = 'duena@mifloreria.com';
-   ```
-4. La persona invitada entra por el link del email, elige su contraseña y queda en `/admin`.
-
-Para los links de invitación, la plantilla de email de Supabase tiene que apuntar a:
-`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`
+Las plantillas de Auth en castellano están en `supabase/templates/` (`invite.html`, `magic_link.html`) y se cargan desde `supabase/config.jsonc` en local. En el proyecto remoto hay que pegarlas en Authentication → Email Templates. La invitación apunta a
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`.
 
 ---
 
@@ -217,5 +220,5 @@ Para los links de invitación, la plantilla de email de Supabase tiene que apunt
 - [x] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
 - [x] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
 - [x] **5. Envíos** a domicilio, zonas y configuración
-- [ ] **6. Super admin:** alta de florerías, suspensión y planes
+- [x] **6. Super admin:** alta de florerías, suspensión, planes y equipo
 - [ ] **7. Mercado Pago** y pulido final
