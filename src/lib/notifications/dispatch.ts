@@ -89,7 +89,8 @@ async function loadOrder(orderId: string): Promise<OrderEmailData | null> {
     .from("orders")
     .select(
       `code, tracking_token, customer_name, customer_phone, fulfillment, scheduled_date, slot_start, slot_end,
-       delivery_address, total, payment_method, card_message, cancel_reason,
+       delivery_address, delivery_reference, recipient_name, zone_name, delivery_cost,
+       total, payment_method, card_message, cancel_reason,
        florist:florists!inner(name, slug, primary_color, address, email, whatsapp),
        items:order_items(name, qty, line_total, created_at,
          flowers:order_item_flowers(name, color_name, qty),
@@ -109,6 +110,10 @@ async function loadOrder(orderId: string): Promise<OrderEmailData | null> {
     slotStart: o.slot_start,
     slotEnd: o.slot_end,
     deliveryAddress: o.delivery_address,
+    deliveryReference: o.delivery_reference,
+    recipientName: o.recipient_name,
+    zoneName: o.zone_name,
+    deliveryCost: o.delivery_cost,
     total: o.total,
     paymentMethod: o.payment_method,
     cardMessage: o.card_message,

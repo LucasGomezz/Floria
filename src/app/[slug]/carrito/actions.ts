@@ -25,6 +25,9 @@ export async function placeOrder(slug: string, input: CheckoutInput): Promise<Pl
 
   const store = await getStorefront(slug);
   if (!store || !isActiveStorefront(store)) return { ok: false, error: "La florería no está disponible en este momento" };
+  if (order.fulfillment === "delivery" && !store.settings.delivery_enabled) {
+    return { ok: false, error: "Esta florería no hace envíos" };
+  }
   if (!store.settings.payment_methods.includes(order.payment_method)) {
     return { ok: false, error: "Ese método de pago no está disponible" };
   }

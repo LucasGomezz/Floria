@@ -16,13 +16,13 @@ export const pesos = (label = "el precio") =>
 /** Switch / checkbox: "on" | "true" → true; ausente → false. */
 export const checkbox = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
 
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z.preprocess(
     (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null),
     z.string().max(max, `Máximo ${max} caracteres`).nullable(),
   );
 
-const photoUrl = z.preprocess(
+export const photoUrl = z.preprocess(
   (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null),
   z.string().url("La foto no es válida").nullable(),
 );

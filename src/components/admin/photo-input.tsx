@@ -10,7 +10,7 @@ import { compressImage } from "@/lib/images";
 
 type Props = {
   floristId: string;
-  folder: "flowers" | "bouquets" | "extras";
+  folder: "flowers" | "bouquets" | "extras" | "brand";
   name?: string;
   defaultValue?: string | null;
   onUploadingChange?: (uploading: boolean) => void;

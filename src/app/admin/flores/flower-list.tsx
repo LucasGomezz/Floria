@@ -1,5 +1,6 @@
 "use client";
 
+import { submitWith } from "@/lib/forms";
 import { useActionState, useState, useTransition } from "react";
 import Image from "next/image";
 import { Archive, ArchiveRestore, Loader2, Plus } from "lucide-react";
@@ -138,7 +139,7 @@ function FlowerSheet({
         <SheetHeader>
           <SheetTitle className="text-xl">{flower ? flower.name : "Nueva flor"}</SheetTitle>
         </SheetHeader>
-        <form action={action} className="grid gap-4 px-4">
+        <form onSubmit={submitWith(action)} className="grid gap-4 px-4">
           {flower && <input type="hidden" name="id" value={flower.id} />}
           <FlowerFields floristId={floristId} defaults={flower ?? {}} errors={errors} onUploadingChange={setUploading} />
           {state && !state.ok && !state.fieldErrors && <p className="text-sm text-destructive">{state.error}</p>}

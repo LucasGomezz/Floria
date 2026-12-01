@@ -34,6 +34,7 @@ async function CartContent({ params }: PageProps<"/[slug]/carrito">) {
         slots={(slots ?? []) as Slot[]}
         paymentMethods={store.settings.payment_methods.filter((m) => m !== "mercadopago") as ("cash" | "transfer")[]}
         minOrder={store.settings.min_order_amount}
+        delivery={{ enabled: store.settings.delivery_enabled, zones: store.delivery_zones }}
         pickup={{
           address: store.address ? `${store.address}${store.city ? `, ${store.city}` : ""}` : null,
           instructions: store.settings.pickup_instructions,

@@ -152,6 +152,24 @@ supabase/
 - **WhatsApp:** botón `wa.me` en el detalle del pedido con un mensaje listo según el estado.
 - En Vercel, el cron se configura con `Authorization: Bearer $CRON_SECRET` (el plan Hobby solo permite crons diarios; para cada 5 min usar Pro o un cron externo).
 
+### Configuración (`/admin/configuracion`, solo owner)
+
+| Pestaña | Qué se configura |
+|---|---|
+| **Tienda** | Nombre, descripción, mensaje de bienvenida, logo, color, dirección, Maps, WhatsApp, email y redes |
+| **Horarios** | Horario por día (con horario cortado), duración y cupo de franjas, anticipación, días hacia adelante y días cerrados |
+| **Pedidos y pago** | Mínimo y máximo de flores, pedido mínimo, efectivo / transferencia (alias, CBU, titular), instrucciones de retiro |
+| **Envíos** | Activar envíos, zonas con precio fijo (pausar en vez de borrar) |
+
+- Cada guardado invalida la cache de la tienda (`updateTag(storeTag(slug))`), así los cambios se ven al instante.
+- Los horarios se guardan con `save_opening_hours()`, que reemplaza toda la semana en una transacción y rechaza rangos superpuestos.
+- Si se pausa la última zona activa, los envíos se apagan solos.
+
+### Envío a domicilio
+
+- En el checkout el cliente elige retiro o envío; con envío elige zona (se suma su costo), dirección, referencia y, si es un regalo, quién lo recibe y su teléfono (`orders.recipient_name`, `recipient_phone`).
+- Las franjas y la anticipación son las mismas para retiro y envío.
+
 ### Estados de un pedido
 
 `new` → `confirmed` → `preparing` → `ready` (retiro) / `out_for_delivery` (envío) → `delivered`, más `cancelled` desde cualquier estado abierto. `delivered` y `cancelled` son finales.
@@ -198,6 +216,6 @@ Para los links de invitación, la plantilla de email de Supabase tiene que apunt
 - [x] **2. Panel:** stock diario, flores, ramos y extras
 - [x] **3. Tienda:** disponibles hoy, armá tu ramo, checkout con retiro
 - [x] **4. Pedidos:** kanban, notificaciones (WhatsApp + email) y seguimiento en vivo
-- [ ] **5. Envíos** a domicilio y zonas
+- [x] **5. Envíos** a domicilio, zonas y configuración
 - [ ] **6. Super admin:** alta de florerías, suspensión y planes
 - [ ] **7. Mercado Pago** y pulido final

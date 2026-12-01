@@ -1,5 +1,6 @@
 "use client";
 
+import { submitWith } from "@/lib/forms";
 import { useActionState, useState, useTransition } from "react";
 import Image from "next/image";
 import { Archive, ArchiveRestore, Gift, Loader2, Plus } from "lucide-react";
@@ -144,7 +145,7 @@ function ExtraSheet({
         <SheetHeader>
           <SheetTitle className="text-xl">{extra ? extra.name : "Nuevo extra"}</SheetTitle>
         </SheetHeader>
-        <form action={action} className="grid gap-4 px-4">
+        <form onSubmit={submitWith(action)} className="grid gap-4 px-4">
           {extra && <input type="hidden" name="id" value={extra.id} />}
           <Field label="Nombre" htmlFor="extra-name" error={errors.name}>
             <Input id="extra-name" name="name" defaultValue={extra?.name} placeholder="Papel kraft, Tarjeta, Bombones…" className="h-10" required />

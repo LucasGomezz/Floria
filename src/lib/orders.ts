@@ -25,6 +25,8 @@ export type PublicOrder = {
   fulfillment: Fulfillment;
   customer_name: string;
   delivery_address: string | null;
+  delivery_reference: string | null;
+  recipient_name: string | null;
   zone_name: string | null;
   delivery_cost: number;
   scheduled_date: string;

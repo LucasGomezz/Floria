@@ -123,6 +123,12 @@ async function OrderDetail({ params }: PageProps<"/admin/pedidos/[id]">) {
                 {o.delivery_address}
                 {o.delivery_reference && <span className="block text-muted-foreground">{o.delivery_reference}</span>}
                 {o.zone_name && <span className="block text-muted-foreground">Zona {o.zone_name}</span>}
+                {o.recipient_name && <span className="mt-1 block font-medium">Recibe: {o.recipient_name}</span>}
+                {o.recipient_phone && (
+                  <a href={`tel:${o.recipient_phone}`} className="block text-primary hover:underline">
+                    Tel. de quien recibe: {o.recipient_phone}
+                  </a>
+                )}
               </span>
             </p>
           )}

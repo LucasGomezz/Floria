@@ -30,7 +30,21 @@ const optionalText = (max: number) =>
     .optional()
     .transform((v) => (v ? v : undefined));
 
-export const checkoutSchema = z.object({
+export const deliverySchema = z.object({
+  zone_id: z.guid({ error: "Elegí tu zona" }),
+  address: z.string().trim().min(5, "Ingresá la dirección de entrega").max(200, "Máximo 200 caracteres"),
+  reference: optionalText(200),
+  recipient_name: optionalText(80),
+  recipient_phone: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.replace(/\D/g, "") : undefined))
+    .transform((v) => (v ? v : undefined))
+    .pipe(z.string().min(8, "Teléfono inválido, con característica").max(15, "Teléfono inválido").optional()),
+});
+
+export const checkoutSchema = z
+  .object({
   customer: z.object({
     name: z.string().trim().min(2, "Ingresá tu nombre").max(80, "Máximo 80 caracteres"),
     phone: z
@@ -45,7 +59,8 @@ export const checkoutSchema = z.object({
       .transform((v) => (v ? v : undefined))
       .pipe(z.email("El email no es válido").optional()),
   }),
-  fulfillment: z.literal("pickup"),
+  fulfillment: z.enum(["pickup", "delivery"], { error: "Elegí retiro o envío" }),
+  delivery: deliverySchema.optional(),
   scheduled_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí un día"),
   slot_start: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Elegí un horario"),
   slot_end: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Elegí un horario"),
@@ -55,6 +70,13 @@ export const checkoutSchema = z.object({
   items: z.array(orderItemSchema).min(1, "Tu pedido está vacío").max(20, "Máximo 20 productos por pedido"),
   // Honeypot: los bots lo completan, las personas no lo ven.
   website: z.string().max(0).optional(),
-});
+  })
+  .superRefine((v, ctx) => {
+    if (v.fulfillment === "delivery" && !v.delivery) {
+      ctx.addIssue({ code: "custom", path: ["delivery", "zone_id"], message: "Completá los datos de entrega" });
+    }
+  })
+  // Si es retiro, los datos de envío no viajan.
+  .transform((v) => (v.fulfillment === "pickup" ? { ...v, delivery: undefined } : v));
 
 export type CheckoutInput = z.input<typeof checkoutSchema>;

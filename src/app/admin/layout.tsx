@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { LogOut, Store } from "lucide-react";
+import { LogOut, Settings, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/skeletons";
@@ -59,6 +59,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
             )}
             <Badge variant="secondary" className="mt-0.5">{role === "owner" ? "Dueño/a" : "Equipo"}</Badge>
           </div>
+          {role === "owner" && (
+            <Link href="/admin/configuracion" aria-label="Configuración" className="rounded-full p-2.5 text-muted-foreground hover:bg-muted">
+              <Settings className="size-5" />
+            </Link>
+          )}
           <Link href={`/${florist.slug}`} target="_blank" aria-label="Ver mi tienda" className="rounded-full p-2.5 text-muted-foreground hover:bg-muted">
             <Store className="size-5" />
           </Link>

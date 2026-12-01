@@ -29,7 +29,7 @@ Stack: Next.js 16 (App Router, Cache Components, Partial Prefetching) · TypeScr
 8. El envío se cobra por **zonas de una lista con precio fijo**, sin geocoding.
 9. Precios en pesos enteros; se usa npm.
 
-## Estado: fases 1 a 4 terminadas
+## Estado: fases 1 a 5 terminadas
 
 | Fase | Qué quedó |
 |---|---|
@@ -37,30 +37,11 @@ Stack: Next.js 16 (App Router, Cache Components, Partial Prefetching) · TypeScr
 | 2. Panel | Stock del día (+/- optimista con `update_today_stock`), "Copiar stock de ayer", alta rápida de flor con foto, flores, ramos con receta (`save_bouquet`), extras. Todo se archiva, nunca se borra |
 | 3. Tienda | Disponibles hoy, "Armá tu ramo" en 3 pasos, carrito en localStorage, checkout **solo con retiro**, franjas con `get_slots()`, página del pedido con datos de transferencia y comprobante (URL firmada) |
 | 4. Pedidos | Tablero por estado, detalle con WhatsApp (`wa.me`), pago, comprobante, notas y cancelación. Campanita y contador por Realtime, seguimiento en vivo del cliente (Broadcast `order:<token>`), outbox de emails (`claim_notifications`, `dispatchNotifications` con `after()`, cron `/api/cron/notifications`) |
+| 5. Envíos y configuración | `/admin/configuracion` (solo owner): tienda, horarios con horario cortado (`save_opening_hours`), franjas, días cerrados, pedidos y pago, zonas de envío. Checkout con retiro o envío (zona, dirección, referencia, destinatario). Tienda, pedido, panel y emails muestran los datos de entrega |
 
-Verificación al cierre de la fase 4: 102 tests pgTAP en verde, lint, tipos y build limpios, y flujos probados en Chrome headless en tamaño celular.
+Verificación al cierre de la fase 5: 118 tests pgTAP en verde, lint, tipos y build limpios, y flujos probados en Chrome headless en tamaño celular.
 
 ## Lo que sigue
-
-### Fase 5: envío a domicilio, zonas y configuración
-
-En la base ya existe casi todo:
-- `place_order` valida `fulfillment = 'delivery'`, la zona (`delivery.zone_id`) y la dirección (`delivery.address`, `delivery.reference`), y suma `delivery_cost`;
-- `change_order_status` usa `out_for_delivery` para los envíos;
-- `get_storefront` devuelve `delivery_zones` y `settings.delivery_enabled`.
-
-Falta:
-- **Panel → Configuración** (solo owner, `requireOwner`). Hoy **no existe** pantalla de configuración.
-  - Datos de la florería: nombre, descripción, logo, color, dirección, link de Maps, WhatsApp, email, redes.
-  - Horarios (`opening_hours`, admite horario cortado) y días cerrados (`closures`).
-  - Franjas: `slot_minutes`, `slot_capacity`, `min_lead_minutes`, `max_days_ahead`.
-  - Mínimo de flores y de pedido.
-  - Métodos de pago y datos de transferencia; mensaje de bienvenida; instrucciones de retiro.
-  - Zonas de envío (CRUD de `delivery_zones` + switch `delivery_enabled`).
-  - Al guardar hay que invalidar la cache de la tienda con `updateTag(storeTag(slug))`: `getStorefront` usa `"use cache"`.
-- **Checkout:** elegir retiro o envío; si es envío, zona (con su costo), dirección y referencia. Total con envío. Hoy `checkoutSchema` tiene `fulfillment: z.literal("pickup")`: ampliarlo. Revisar si la anticipación o las franjas cambian para envíos.
-- **Página del pedido, emails y detalle del panel:** mostrar la dirección y el costo del envío (las plantillas ya contemplan `delivery`).
-- **Tests pgTAP:** pedido con envío, zona inactiva o de otra florería, `delivery_enabled = false`.
 
 ### Fase 6: super admin
 
@@ -97,6 +78,7 @@ Falta:
   - Los errores de negocio se lanzan con `private.fail(code, mensaje)`: errcode `P0001`, mensaje en castellano que se muestra tal cual (`dbErrorMessage` en `src/lib/actions.ts`).
   - Supabase da EXECUTE a `anon` y `authenticated` por defecto: en cada función nueva, `revoke ... from public, anon, authenticated` y después el `grant` explícito.
   - Si una función ya existente cambia, se redefine en una **migración nueva**: las migraciones ya commiteadas no se editan.
+- **Formularios:** no usar `<form action={...}>` con `useActionState` cuando hay validación: React 19 vacía los campos aunque haya error. Usar `onSubmit={submitWith(action)}` (`src/lib/forms.ts`) o `SettingsForm`.
 - **Server Actions:** validar con Zod, sacar la florería de `requireMember()` (jamás confiar en un `florist_id` que mande el cliente), devolver `ActionState` y llamar `refresh()` después de mutar.
 - **UI:** shadcn sobre Base UI. Para un link con estilo de botón, usar `buttonVariants` sobre `<Link>`; los Sheet y Dialog usan la prop `render` (no `asChild`). Mobile-first, con botones táctiles de 40–44 px.
 - **Tema:** `--brand` por florería con `brandStyle(color)`; los demás colores derivan con `color-mix`. Títulos con Fraunces (`font-heading`), UI con Geist.
@@ -137,4 +119,5 @@ npx supabase db lint --local
 - Trampas de las pruebas:
   - El botón del overlay de Next en desarrollo tapa la esquina inferior izquierda.
   - Next deja montadas, ocultas, las rutas anteriores: usar locators `:visible`.
+  - Un screenshot de Playwright durante la hidratación inyecta `caret-color: transparent` y produce un aviso de hydration mismatch falso.
 - `npm run db:reset` vuelve a dejar el seed limpio al terminar.

@@ -12,6 +12,10 @@ export type OrderEmailData = {
   slotStart: string;
   slotEnd: string;
   deliveryAddress: string | null;
+  deliveryReference: string | null;
+  recipientName: string | null;
+  zoneName: string | null;
+  deliveryCost: number;
   total: number;
   paymentMethod: "cash" | "transfer" | "mercadopago";
   cardMessage: string | null;
@@ -33,7 +37,7 @@ export const trackingUrl = (d: Pick<OrderEmailData, "token" | "florist">) => `${
 /** Plantillas de email. La clave coincide con notifications.template. */
 export function renderEmail(template: string, d: OrderEmailData): Rendered | null {
   const first = d.customerName.split(" ")[0];
-  const where = d.fulfillment === "pickup" ? `Retiro en ${d.florist.address ?? d.florist.name}` : `Envío a ${d.deliveryAddress}`;
+  const place = where(d);
 
   switch (template) {
     case "order_received":
@@ -55,7 +59,7 @@ export function renderEmail(template: string, d: OrderEmailData): Rendered | nul
       return layout(d, {
         subject: `Tu pedido ${d.code} está listo para retirar`,
         title: "¡Está listo!",
-        lead: `Tu pedido <b>${d.code}</b> ya está listo. ${where}. Mostrá el código al retirar.`,
+        lead: `Tu pedido <b>${d.code}</b> ya está listo. ${esc(place)}. Mostrá el código al retirar.`,
         cta: "Ver detalles",
       });
     case "order_out_for_delivery":
@@ -76,7 +80,7 @@ export function renderEmail(template: string, d: OrderEmailData): Rendered | nul
       return layout(d, {
         subject: `Nuevo pedido ${d.code} · ${formatARS(d.total)}`,
         title: `Nuevo pedido ${d.code}`,
-        lead: `${esc(d.customerName)} (${esc(d.customerPhone)}) hizo un pedido para el ${when(d)}. ${d.paymentMethod === "transfer" ? "Paga por transferencia." : "Paga en efectivo."}`,
+        lead: `${esc(d.customerName)} (${esc(d.customerPhone)}) hizo un pedido para el ${when(d)}${d.fulfillment === "delivery" ? `, con envío a ${esc(d.deliveryAddress ?? "")}${d.zoneName ? ` (${esc(d.zoneName)})` : ""}` : ", para retirar"}. ${d.paymentMethod === "transfer" ? "Paga por transferencia." : "Paga en efectivo."}`,
         showItems: true,
         cta: "Abrir en el panel",
         href: `${SITE_URL}/admin/pedidos`,
@@ -102,6 +106,7 @@ function layout(
             </td><td align="right" style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px;white-space:nowrap">${formatARS(i.total)}</td></tr>`,
           )
           .join("")}
+        ${d.deliveryCost > 0 ? `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px">Envío${d.zoneName ? ` (${esc(d.zoneName)})` : ""}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px">${formatARS(d.deliveryCost)}</td></tr>` : ""}
         <tr><td style="padding:12px 0;font-weight:bold">Total</td><td align="right" style="padding:12px 0;font-weight:bold">${formatARS(d.total)}</td></tr>
       </table>
       ${d.cardMessage ? `<p style="font-size:14px;color:#555;font-style:italic">Tarjeta: “${esc(d.cardMessage)}”</p>` : ""}`
@@ -140,5 +145,12 @@ function layout(
 }
 
 function where(d: OrderEmailData) {
-  return d.fulfillment === "pickup" ? `Retiro en ${d.florist.address ?? d.florist.name}` : `Envío a ${d.deliveryAddress ?? ""}`;
+  if (d.fulfillment === "pickup") return `Retiro en ${d.florist.address ?? d.florist.name}`;
+  return [
+    `Envío a ${d.deliveryAddress ?? ""}`,
+    d.deliveryReference,
+    d.recipientName ? `recibe ${d.recipientName}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }

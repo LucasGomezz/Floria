@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { CalendarClock, Check, MapPin, MessageCircle } from "lucide-react";
+import { CalendarClock, Check, MapPin, MessageCircle, Truck } from "lucide-react";
 import { StoreSkeleton } from "@/components/skeletons";
 import { StoreTopBar } from "@/components/store/store-top-bar";
 import { formatARS, formatDateLong, formatTime } from "@/lib/format";
@@ -97,10 +97,21 @@ async function OrderContent({ params }: PageProps<"/[slug]/pedido/[token]">) {
           <p className="flex items-start gap-2 text-sm">
             <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <span>
-              <span className="font-medium">Retiro</span> el <span className="first-letter:lowercase">{formatDateLong(order.scheduled_date)}</span> de {formatTime(order.slot_start)} a {formatTime(order.slot_end)}
+              <span className="font-medium">{order.fulfillment === "pickup" ? "Retiro" : "Entrega"}</span> el <span className="first-letter:lowercase">{formatDateLong(order.scheduled_date)}</span> de {formatTime(order.slot_start)} a {formatTime(order.slot_end)}
             </span>
           </p>
-          {f.address && (
+          {order.fulfillment === "delivery" && (
+            <p className="flex items-start gap-2 text-sm">
+              <Truck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <span>
+                {order.delivery_address}
+                {order.delivery_reference && <span className="text-muted-foreground"> · {order.delivery_reference}</span>}
+                {order.zone_name && <span className="block text-muted-foreground">Zona {order.zone_name}</span>}
+                {order.recipient_name && <span className="block">Recibe: {order.recipient_name}</span>}
+              </span>
+            </p>
+          )}
+          {order.fulfillment === "pickup" && f.address && (
             <p className="flex items-start gap-2 text-sm">
               <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <span>
@@ -114,7 +125,7 @@ async function OrderContent({ params }: PageProps<"/[slug]/pedido/[token]">) {
               </span>
             </p>
           )}
-          {f.pickup_instructions && <p className="text-sm text-muted-foreground">{f.pickup_instructions}</p>}
+          {order.fulfillment === "pickup" && f.pickup_instructions && <p className="text-sm text-muted-foreground">{f.pickup_instructions}</p>}
         </section>
 
         <section className="rounded-2xl border bg-background">
@@ -139,6 +150,12 @@ async function OrderContent({ params }: PageProps<"/[slug]/pedido/[token]">) {
           {order.card_message && (
             <p className="border-t p-4 text-sm italic text-muted-foreground">Tarjeta: “{order.card_message}”</p>
           )}
+          {order.delivery_cost > 0 && (
+            <div className="flex justify-between border-t px-4 pt-3 text-sm">
+              <span>Envío{order.zone_name ? ` (${order.zone_name})` : ""}</span>
+              <span className="tabular-nums">{formatARS(order.delivery_cost)}</span>
+            </div>
+          )}
           <div className="flex justify-between border-t p-4 font-semibold">
             <span>Total</span>
             <span className="tabular-nums">{formatARS(order.total)}</span>
@@ -148,7 +165,7 @@ async function OrderContent({ params }: PageProps<"/[slug]/pedido/[token]">) {
         {!cancelled && (
           <section className="space-y-3 rounded-2xl border bg-background p-4">
             <h2 className="font-sans text-base font-semibold">Pago</h2>
-            {order.payment_method === "cash" && <p className="text-sm text-muted-foreground">Pagás en efectivo cuando retirás.</p>}
+            {order.payment_method === "cash" && <p className="text-sm text-muted-foreground">Pagás en efectivo cuando {order.fulfillment === "pickup" ? "retirás" : "lo recibís"}.</p>}
             {order.payment_method === "transfer" && (
               <>
                 {order.payment_status === "paid" ? (

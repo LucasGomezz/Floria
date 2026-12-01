@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Clock, MapPin, MessageCircle } from "lucide-react";
+import { ArrowRight, Clock, MapPin, MessageCircle, Truck } from "lucide-react";
 import { StoreSkeleton } from "@/components/skeletons";
 import { BouquetGrid } from "@/components/store/bouquet-grid";
 import { CartBar } from "@/components/store/cart-bar";
 import { formatARS, formatTime, WEEKDAYS } from "@/lib/format";
 import { getBouquetsToday, getExtras, getFlowersToday } from "@/lib/store-data";
-import { getStorefront, isActiveStorefront, type OpeningHour } from "@/lib/tenant";
+import { getStorefront, isActiveStorefront, type DeliveryZone, type OpeningHour } from "@/lib/tenant";
 
 export default function StoreHome(props: PageProps<"/[slug]">) {
   return (
@@ -55,6 +55,11 @@ async function StoreHomeContent({ params }: PageProps<"/[slug]">) {
           <span className="inline-flex items-center gap-1.5">
             <Clock className="size-4" /> {summarizeHours(store.opening_hours, store.today)}
           </span>
+          {store.settings.delivery_enabled && store.delivery_zones.length > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="size-4" /> {deliverySummary(store.delivery_zones)}
+            </span>
+          )}
         </div>
       </header>
 
@@ -109,4 +114,12 @@ function summarizeHours(hours: OpeningHour[], todayIso: string): string {
   const todays = hours.filter((h) => h.weekday === today);
   if (todays.length === 0) return `Hoy ${WEEKDAYS[today].toLowerCase()} cerrado`;
   return "Hoy " + todays.map((h) => `${formatTime(h.opens_at)} a ${formatTime(h.closes_at)}`).join(" y ");
+}
+
+/** "Envíos a Palermo · desde $ 2.500" o "Envíos a 3 zonas · desde $ 2.500" */
+function deliverySummary(zones: DeliveryZone[]): string {
+  // Los nombres de zona suelen traer comas ("Belgrano, Colegiales y Núñez"): no se enumeran.
+  const where = zones.length === 1 ? zones[0].name : `${zones.length} zonas`;
+  const min = Math.min(...zones.map((z) => z.cost));
+  return `Envíos a ${where} · ${min === 0 ? "gratis" : `desde ${formatARS(min)}`}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { submitWith } from "@/lib/forms";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -411,7 +412,7 @@ function QuickFlowerSheet({
           <SheetTitle className="text-xl">Nueva flor</SheetTitle>
           <SheetDescription>Queda en tu catálogo y, si ponés cantidad, ya cargada para hoy.</SheetDescription>
         </SheetHeader>
-        <form key={formKey} action={action} className="grid gap-4 px-4">
+        <form key={formKey} onSubmit={submitWith(action)} className="grid gap-4 px-4">
           <FlowerFields floristId={floristId} errors={errors} onUploadingChange={setUploading} />
           <Field label="¿Cuántas hay hoy?" htmlFor="quick-qty" error={errors.qty}>
             <Input id="quick-qty" name="qty" inputMode="numeric" placeholder="0" className="h-10" autoComplete="off" />

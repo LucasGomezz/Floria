@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, Landmark, Loader2, MapPin, Trash2 } from "lucide-react";
+import { Banknote, Landmark, Loader2, MapPin, Store, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/components/admin/field";
 import { BouquetVisual } from "@/components/store/bouquet-visual";
 import { Stepper } from "@/components/store/stepper";
+import { Switch } from "@/components/ui/switch";
+import type { DeliveryZone } from "@/lib/tenant";
 import { itemTotal, useCart, type CartItem } from "@/lib/cart";
 import { formatARS, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -20,10 +22,11 @@ import { placeOrder } from "./actions";
 
 export type Slot = { date: string; slot_start: string; slot_end: string; available: boolean };
 type Method = "cash" | "transfer";
+type Fulfillment = "pickup" | "delivery";
 
-const METHOD_INFO: Record<Method, { label: string; hint: string; icon: typeof Banknote }> = {
-  cash: { label: "Efectivo", hint: "Pagás al retirar", icon: Banknote },
-  transfer: { label: "Transferencia", hint: "Te mostramos los datos y subís el comprobante", icon: Landmark },
+const METHOD_INFO: Record<Method, { label: string; hint: (f: Fulfillment) => string; icon: typeof Banknote }> = {
+  cash: { label: "Efectivo", hint: (f) => (f === "pickup" ? "Pagás al retirar" : "Pagás al recibir"), icon: Banknote },
+  transfer: { label: "Transferencia", hint: () => "Te mostramos los datos y subís el comprobante", icon: Landmark },
 };
 
 export function Checkout({
@@ -33,6 +36,7 @@ export function Checkout({
   paymentMethods,
   minOrder,
   pickup,
+  delivery,
 }: {
   slug: string;
   today: string;
@@ -40,6 +44,7 @@ export function Checkout({
   paymentMethods: Method[];
   minOrder: number;
   pickup: { address: string | null; instructions: string | null };
+  delivery: { enabled: boolean; zones: DeliveryZone[] };
 }) {
   const router = useRouter();
   const cart = useCart(slug);
@@ -55,11 +60,24 @@ export function Checkout({
   const [notes, setNotes] = useState("");
   const [method, setMethod] = useState<Method | null>(paymentMethods.length === 1 ? paymentMethods[0] : null);
   const [website, setWebsite] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const canDeliver = delivery.enabled && delivery.zones.length > 0;
+  const [fulfillment, setFulfillment] = useState<Fulfillment>("pickup");
+  const [zoneId, setZoneId] = useState<string | null>(delivery.zones.length === 1 ? delivery.zones[0].id : null);
+  const [address, setAddress] = useState("");
+  const [reference, setReference] = useState("");
+  const [forSomeoneElse, setForSomeoneElse] = useState(false);
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  // Después del primer intento de envío, los errores se recalculan en vivo.
+  const [attempted, setAttempted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const hasCard = cart.items.some((i) => i.extras.some((e) => /tarjeta/i.test(e.name)));
   const belowMin = cart.subtotal < minOrder;
+  const zone = delivery.zones.find((z) => z.id === zoneId) ?? null;
+  const deliveryCost = fulfillment === "delivery" ? (zone?.cost ?? 0) : 0;
+  const total = cart.subtotal + deliveryCost;
+  const minZoneCost = delivery.zones.length ? Math.min(...delivery.zones.map((z) => z.cost)) : 0;
   const daySlots = slots.filter((s) => s.date === date);
 
   if (!cart.ready) {
@@ -79,12 +97,20 @@ export function Checkout({
     );
   }
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setServerError(null);
-    const input = {
+  function buildInput() {
+    return {
       customer: { name, phone, email },
-      fulfillment: "pickup" as const,
+      fulfillment,
+      delivery:
+        fulfillment === "delivery"
+          ? {
+              zone_id: zoneId ?? "",
+              address,
+              reference,
+              recipient_name: forSomeoneElse ? recipientName : "",
+              recipient_phone: forSomeoneElse ? recipientPhone : "",
+            }
+          : undefined,
       scheduled_date: slot?.date ?? "",
       slot_start: slot?.slot_start ?? "",
       slot_end: slot?.slot_end ?? "",
@@ -102,21 +128,25 @@ export function Checkout({
             },
       ),
     };
+  }
 
-    // Misma validación que en el servidor, para marcar los campos sin ida y vuelta.
-    const parsed = checkoutSchema.safeParse(input);
-    if (!parsed.success) {
-      const fe = zodFieldErrors(parsed.error);
-      setErrors(fe);
-      document.querySelector(`[data-field="${Object.keys(fe)[0]}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  // Misma validación que en el servidor, para marcar los campos sin ida y vuelta.
+  const validation = checkoutSchema.safeParse(buildInput());
+  const errors: Record<string, string> = attempted && !validation.success ? zodFieldErrors(validation.error) : {};
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setServerError(null);
+    setAttempted(true);
+    if (!validation.success) {
+      const first = Object.keys(zodFieldErrors(validation.error))[0];
+      document.querySelector(`[data-field="${first}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    setErrors({});
 
     startTransition(async () => {
-      const res = await placeOrder(slug, input);
+      const res = await placeOrder(slug, buildInput());
       if (!res.ok) {
-        setErrors(res.fieldErrors ?? {});
         setServerError(res.error);
         toast.error(res.error);
         return;
@@ -142,10 +172,92 @@ export function Checkout({
         </div>
       </section>
 
+      {canDeliver && (
+        <section className="space-y-4">
+          <h2 className="text-2xl">¿Cómo lo recibís?</h2>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Retiro o envío">
+            {(
+              [
+                { value: "pickup", label: "Retiro en el local", hint: "Sin cargo", icon: Store },
+                { value: "delivery", label: "Envío a domicilio", hint: minZoneCost ? `Desde ${formatARS(minZoneCost)}` : "Gratis", icon: Truck },
+              ] as const
+            ).map((o) => {
+              const Icon = o.icon;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={fulfillment === o.value}
+                  onClick={() => setFulfillment(o.value)}
+                  className={cn(
+                    "flex flex-col items-start gap-1 rounded-xl border bg-background p-3 text-left transition-colors",
+                    fulfillment === o.value && "border-primary bg-primary/5",
+                  )}
+                >
+                  <Icon className={cn("size-5", fulfillment === o.value ? "text-primary" : "text-muted-foreground")} />
+                  <span className="text-sm font-medium">{o.label}</span>
+                  <span className="text-xs text-muted-foreground">{o.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {fulfillment === "delivery" && (
+            <div className="space-y-4 rounded-2xl border bg-background p-4">
+              <div data-field="delivery.zone_id" className="space-y-2">
+                <p className="text-sm font-medium">Zona</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Zona de envío">
+                  {delivery.zones.map((z) => (
+                    <button
+                      key={z.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={zoneId === z.id}
+                      onClick={() => setZoneId(z.id)}
+                      className={cn(
+                        "rounded-full border px-3.5 py-2 text-sm transition-colors",
+                        zoneId === z.id && "border-primary bg-primary text-primary-foreground",
+                      )}
+                    >
+                      {z.name} · <span className="tabular-nums">{z.cost === 0 ? "gratis" : formatARS(z.cost)}</span>
+                    </button>
+                  ))}
+                </div>
+                {errors["delivery.zone_id"] && <p className="text-sm text-destructive" role="alert">{errors["delivery.zone_id"]}</p>}
+                <p className="text-xs text-muted-foreground">¿Tu zona no está? Escribile a la florería antes de pedir.</p>
+              </div>
+              <div data-field="delivery.address">
+                <Field label="Dirección de entrega" htmlFor="d-address" error={errors["delivery.address"]}>
+                  <Input id="d-address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" placeholder="Calle y número" className="h-11" aria-invalid={!!errors["delivery.address"]} />
+                </Field>
+              </div>
+              <Field label="Piso, depto o referencia (opcional)" htmlFor="d-ref" error={errors["delivery.reference"]}>
+                <Input id="d-ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="3° B, timbre que no anda, entre calles…" className="h-11" />
+              </Field>
+              <label className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">Es un regalo para otra persona</span>
+                <Switch checked={forSomeoneElse} onCheckedChange={setForSomeoneElse} />
+              </label>
+              {forSomeoneElse && (
+                <div className="grid gap-4 sm:grid-cols-2" data-field="delivery.recipient_phone">
+                  <Field label="¿Quién lo recibe?" htmlFor="d-rname" error={errors["delivery.recipient_name"]}>
+                    <Input id="d-rname" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} className="h-11" />
+                  </Field>
+                  <Field label="Su teléfono (opcional)" htmlFor="d-rphone" error={errors["delivery.recipient_phone"]} hint="Por si el repartidor no encuentra la dirección.">
+                    <Input id="d-rphone" type="tel" inputMode="tel" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} className="h-11" />
+                  </Field>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="space-y-4" data-field="scheduled_date">
         <div>
-          <h2 className="text-2xl">¿Cuándo lo retirás?</h2>
-          {pickup.address && (
+          <h2 className="text-2xl">{fulfillment === "pickup" ? "¿Cuándo lo retirás?" : "¿Cuándo lo entregamos?"}</h2>
+          {fulfillment === "pickup" && pickup.address && (
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <MapPin className="size-4" /> Retiro en {pickup.address}
             </p>
@@ -203,7 +315,8 @@ export function Checkout({
             {(errors.scheduled_date || errors.slot_start) && (
               <p className="text-sm text-destructive" role="alert">Elegí día y horario</p>
             )}
-            {pickup.instructions && <p className="text-sm text-muted-foreground">{pickup.instructions}</p>}
+            {fulfillment === "pickup" && pickup.instructions && <p className="text-sm text-muted-foreground">{pickup.instructions}</p>}
+            {fulfillment === "delivery" && <p className="text-sm text-muted-foreground">Entregamos dentro de la franja que elijas.</p>}
           </>
         )}
       </section>
@@ -264,7 +377,7 @@ export function Checkout({
                 <Icon className={cn("size-5", method === m ? "text-primary" : "text-muted-foreground")} />
                 <span className="flex-1">
                   <span className="block font-medium">{info.label}</span>
-                  <span className="block text-xs text-muted-foreground">{info.hint}</span>
+                  <span className="block text-xs text-muted-foreground">{info.hint(fulfillment)}</span>
                 </span>
                 <span className={cn("flex size-5 items-center justify-center rounded-full border", method === m && "border-primary")}>
                   {method === m && <span className="size-2.5 rounded-full bg-primary" />}
@@ -285,9 +398,15 @@ export function Checkout({
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-semibold tabular-nums">{formatARS(cart.subtotal)}</p>
+            <p className="text-lg font-semibold tabular-nums">{formatARS(total)}</p>
             <p className={cn("text-xs", belowMin ? "text-primary" : "text-muted-foreground")}>
-              {belowMin ? `El pedido mínimo es de ${formatARS(minOrder)}` : "Retiro sin cargo"}
+              {belowMin
+                ? `El pedido mínimo es de ${formatARS(minOrder)}`
+                : fulfillment === "pickup"
+                  ? "Retiro sin cargo"
+                  : zone
+                    ? `Incluye envío ${zone.cost === 0 ? "gratis" : formatARS(zone.cost)}`
+                    : "Elegí tu zona para ver el envío"}
             </p>
           </div>
           <Button type="submit" size="lg" className="h-12 px-6 text-base" disabled={pending || belowMin || dates.length === 0}>
